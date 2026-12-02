@@ -161,8 +161,12 @@ class MarketData:
             trend = "uptrend" if p > s50 > s200 else "downtrend" if p < s50 < s200 else "mixed"
         avgv = sum(vols[-21:-1]) / 20 if len(vols) > 21 else None
         trs = [max(b["h"] - b["l"], abs(b["h"] - a["c"]), abs(b["l"] - a["c"])) for a, b in zip(bars[-15:-1], bars[-14:]) if b["h"] and b["l"] and a["c"]]
+        # volume pace: today's volume so far vs. a normal full day, scaled to how much of the session has passed
+        lt = datetime.fromtimestamp(d.get("live_ts") or 0, NY)
+        frac = min(1.0, max(0.15, ((lt.hour * 60 + lt.minute) - 570) / 390))
+        vol_pace = r2(vols[-1] / (avgv * frac), 2) if avgv else None
         atr_pct = r2(sum(trs) / len(trs) / p * 100, 2) if trs and p else None  # average daily swing, % of price (14-day ATR)
-        return {"symbol": sym, "atr_pct": atr_pct, "name": d["name"], "price": r2(p), "prev_close": r2(d["prev_close"]), "chg_1d": r2(pct(p, d["prev_close"])),
+        return {"symbol": sym, "atr_pct": atr_pct, "vol_pace": vol_pace, "name": d["name"], "price": r2(p), "prev_close": r2(d["prev_close"]), "chg_1d": r2(pct(p, d["prev_close"])),
                 "chg_5d": r2(pct(p, c[-6])) if len(c) > 6 else None, "chg_20d": r2(pct(p, c[-21])) if len(c) > 21 else None,
                 "sma20": r2(sma(c, 20)), "sma50": r2(s50), "sma200": r2(s200), "rsi": r2(rsi(c), 1), "trend": trend,
                 "high20": r2(hi20), "high52": r2(max(c)) if c else None, "low52": r2(min(c)) if c else None,

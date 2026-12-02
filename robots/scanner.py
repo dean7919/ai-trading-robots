@@ -26,11 +26,12 @@ class Scanner(Robot):
         vcfg = self.cfg.get("volatility") or {}
         atr = s.get("atr_pct")
         big_mover = bool(vcfg.get("favor_big_movers")) and atr is not None and atr >= vcfg.get("big_mover_atr_pct", 3.0)
+        pace = s.get("vol_pace") or vr or 0  # time-adjusted volume, so a big mover isn't judged on half a day's volume
         if big_mover:
             reasons.append(f"big mover: usually swings {atr:.1f}% a day")
-            if (vr or 0) >= 1.2 and tr != "downtrend":
-                pts += min(10, atr * 1.5); reasons.append("volume backs the move")  # more movement = more room for profit
-            elif (vr or 0) < 0.8:
+            if pace >= 1.2 and tr != "downtrend":
+                pts += min(10, atr * 1.5); reasons.append(f"volume backs the move ({pace:.1f}x normal pace)")  # more movement = more room for profit
+            elif pace < 0.8:
                 pts -= 6; reasons.append("big swings but thin volume: riskier")
         elif s["volatility"] and s["volatility"] > 90: pts -= 8; reasons.append(f"very volatile ({s['volatility']:.0f}% annualised)")
         pos52 = None
@@ -40,7 +41,7 @@ class Scanner(Robot):
         if sym not in NO_TRADE and tr != "downtrend":
             if breakout and (vr or 0) >= 1.2 and (rsi or 50) < 78:
                 setup = "breakout"
-            elif big_mover and c1 >= max(2.0, 0.6 * atr) and (vr or 0) >= 1.5 and (rsi or 50) < 78:
+            elif big_mover and c1 >= max(2.0, 0.6 * atr) and pace >= 1.5 and (rsi or 50) < 78:
                 setup = "big_move"  # a volatile stock making an unusually large, volume-backed move up today
             elif c1 >= 1.0 and tr == "uptrend" and (rsi or 50) < 72:
                 setup = "momentum"
