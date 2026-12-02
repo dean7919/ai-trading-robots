@@ -27,10 +27,10 @@ Your separate hourly cloud agent (the "Trading agent – hourly" scheduled task)
 Workflow: Scanner → Day Trader → Insider check → Strategy decision → P&L risk check → Paper Trader → records → Strategy review.
 
 ## Big movers
-The scanner also tracks 13 high-swing stocks (TSLA, COIN, HOOD, MSTR, SOFI, AFRM, RIVN, SHOP, CRWD, NET, IONQ, RKLB, MARA).
+The scanner also tracks 19 high-swing stocks (TSLA, COIN, HOOD, MSTR, SOFI, AFRM, RIVN, SHOP, CRWD, NET, IONQ, RKLB, MARA, UPST, CVNA, APP, SOUN, OKLO, RDDT).
 Stocks that usually swing 3%+ a day score higher when volume backs the move, and a new "big_move" day-trade setup fires when one
 jumps unusually far on heavy volume. Their stops are widened to 0.75x the stock's normal daily swing (max 8%) with targets at least
-2x the stop, and the position is made smaller so a stop-out still costs at most 1% of the account. Settings: "volatility" in config.json.
+2x the stop, and the position is made smaller so a stop-out still costs at most the per-trade cap (2% on the aggressive profile). Settings: "volatility" in config.json.
 
 ## Hard limits (aggressive profile, normal frequency, since 2026-12-03; change only on the Settings page or config.json)
 Max 30% of the account per position, 5 open positions, 10 new trades a day, 3% default stop (wider for big movers, max 8%),
