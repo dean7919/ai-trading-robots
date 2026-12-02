@@ -2,9 +2,10 @@ name: Trading robots
 # Times are UTC. Each script checks Eastern time itself, so daylight saving is handled automatically.
 on:
   schedule:
-    - cron: "20 12,13 * * 1-5"   # morning shift starts 8:20 AM Eastern
-    - cron: "5 17,18 * * 1-5"    # afternoon shift picks up when the morning one ends
-    - cron: "5 3,4 * * *"        # nightly report at 11:05 PM Eastern
+    # GitHub often starts scheduled jobs late, so there are several start times; extras simply wait in line or exit.
+    - cron: "15,45 12,13,14 * * 1-5"   # morning shift (from 8:15 AM Eastern)
+    - cron: "5,35 17,18,19 * * 1-5"    # afternoon shift picks up when the morning one ends
+    - cron: "5,40 4,5 * * *"           # nightly report (11:05 PM Eastern, or soon after if GitHub is late)
   workflow_dispatch:
     inputs:
       job: { description: "day or nightly", default: "day" }
@@ -22,8 +23,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Market-day shift
-        if: github.event.schedule != '5 3,4 * * *' && (github.event_name != 'workflow_dispatch' || inputs.job == 'day')
+        if: github.event.schedule != '5,40 4,5 * * *' && (github.event_name != 'workflow_dispatch' || inputs.job == 'day')
         run: bash cloud/day.sh
       - name: Nightly report
-        if: github.event.schedule == '5 3,4 * * *' || inputs.job == 'nightly'
+        if: github.event.schedule == '5,40 4,5 * * *' || inputs.job == 'nightly'
         run: bash cloud/nightly.sh ${{ inputs.job == 'nightly' && '--now' || '' }}
