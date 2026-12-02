@@ -17,9 +17,12 @@
     "ai_tech": ["NVDA", "MSFT", "GOOGL", "AMZN", "META", "AAPL", "AMD", "AVGO", "TSM", "PLTR", "ORCL", "CRM", "MU", "ARM", "SMCI", "SNOW", "NOW", "ADBE"],
     "etfs": ["SPY", "QQQ", "SMH", "XLK", "IWM", "BND", "SHV", "ICLN"],
     "major": ["JPM", "V", "COST", "LLY", "UNH", "XOM", "WMT"],
+    "high_volatility": ["TSLA", "COIN", "HOOD", "MSTR", "SOFI", "AFRM", "RIVN", "SHOP", "CRWD", "NET", "IONQ", "RKLB", "MARA"],
     "crypto": ["BTC-USD", "ETH-USD"]
   },
   "trade_crypto": false,
+  "volatility": {"_note": "Big movers: favoured when volume backs the move. Stops widen to each stock's normal daily swing and position size shrinks, so the dollar risk per trade stays at 1% of the account.",
+                 "favor_big_movers": true, "big_mover_atr_pct": 3.0, "stop_atr_fraction": 0.75, "max_stop_pct": 8.0},
   "benchmark": "SPY",
   "costs": {"slippage_pct": 0.05, "commission_per_trade": 0.0},
   "schedule": {

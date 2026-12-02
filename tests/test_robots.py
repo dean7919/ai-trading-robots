@@ -45,6 +45,19 @@ class TestScanner(Base):
         self.R["scanner"].run("work", True)
         self.assertEqual(self.db.q("SELECT * FROM signals"), [])
 
+    def test_big_mover_signal_and_wider_stop_same_risk(self):
+        # a volatile stock (usually swings 5% a day) jumping 4% on heavy volume, not at a 20-day high
+        self.md.set("TSLA", 400.0, {"chg_1d": 4.0, "high20": 420.0, "vol_ratio": 2.2, "rsi": 64, "atr_pct": 5.0}, rising_bars(400.0))
+        self.R["scanner"].run("work", True)
+        sig = self.db.one("SELECT * FROM signals WHERE symbol='TSLA'")
+        self.assertEqual(sig["setup"], "big_move")
+        self.assertIn("big mover", sig["reasons"])
+        r = self.R["daytrader"].evaluate("TSLA", "big_move")
+        stop_pct = (r["data"]["price"] - r["data"]["stop"]) / r["data"]["price"] * 100
+        self.assertGreater(stop_pct, 3.0, "stop should be sized to the stock's normal swing (0.75 x 5%)")
+        self.assertGreaterEqual(r["data"]["reward_risk"], 1.8)
+        self.assertEqual(r["data"]["strategy"], "daytrade")
+
     def test_premarket_watchlist_only(self):
         self.R["scanner"].run("work", False)
         self.assertTrue(self.db.q("SELECT * FROM watchlist"))

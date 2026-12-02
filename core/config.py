@@ -46,6 +46,7 @@ def save_user_settings(changes):
 
 def universe(cfg):
     syms = list(cfg["universe"]["ai_tech"]) + list(cfg["universe"]["etfs"]) + list(cfg["universe"]["major"])
+    syms += [x for x in cfg["universe"].get("high_volatility", ()) if x not in syms]
     if cfg["trade_crypto"]:
         syms += list(cfg["universe"]["crypto"])
     return syms
