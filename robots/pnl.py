@@ -101,8 +101,9 @@ class PnLManager(Robot):
         stop_dist = (plan["price"] - plan["stop"]) / plan["price"] if plan.get("stop") and plan.get("price") else lim["stop_loss_pct"] / 100
         risk_dollars = size * stop_dist
         if size < 1: ok = False; reasons.append(f"not enough free paper cash (${cash:.2f}, reserve {lim['cash_reserve_pct']:.0f}%)")
-        if risk_dollars > eq * 0.01 + 1e-9:  # never risk more than 1% of the account on one trade
-            size = eq * 0.01 / stop_dist; risk_dollars = eq * 0.01; reasons.append("size cut to keep risk at 1% of account")
+        rp = float(lim.get("max_risk_per_trade_pct", 1.0))  # most the account can lose if one trade hits its stop
+        if risk_dollars > eq * rp / 100 + 1e-9:
+            size = eq * rp / 100 / stop_dist; risk_dollars = eq * rp / 100; reasons.append(f"size cut to keep risk at {rp:g}% of account")
         summary = ("Approved by risk: " if ok else "Blocked by risk: ") + (f"size ${size:.2f}, risk ${risk_dollars:.2f}" if ok else "; ".join(reasons))
         if ok and reasons:
             summary += " (" + "; ".join(reasons) + ")"

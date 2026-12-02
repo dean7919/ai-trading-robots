@@ -17,7 +17,10 @@ class Base(unittest.TestCase):
         self.t = TEST_NOW
         dbmod.CLOCK = lambda: self.t
         self.md, self.sec = FakeMD(), FakeSEC()
-        self.ctx = build(os.path.join(self.tmp, "t.db"), md=self.md, sec=self.sec)
+        # tests pin the balanced profile and limited frequency so they don't depend on the live settings
+        cfg = json.load(open(C.CONFIG_PATH)); cfg["account"].update(risk_profile="balanced", trading_frequency="limited")
+        json.dump(cfg, open(os.path.join(self.tmp, "config.json"), "w"))
+        self.ctx = build(os.path.join(self.tmp, "t.db"), cfg=C.load(os.path.join(self.tmp, "config.json")), md=self.md, sec=self.sec)
         self.db, self.R = self.ctx.db, self.ctx.robots
         # one clear opportunity: uptrend breakout on unusual volume, rising intraday above VWAP
         self.md.set("NVDA", 150.0, {"chg_1d": 2.5, "high20": 148.0, "vol_ratio": 2.0, "rsi": 62}, rising_bars(150.0))
@@ -140,6 +143,15 @@ class TestPnLAndTrader(Base):
         self.md.prices["NVDA"] = 150.0
         ok, _ = self.R["pnl"].risk_check({"id": 999, "symbol": "NVDA"}, {"price": 150, "stop": 147})
         self.assertFalse(ok)
+
+    def test_aggressive_profile_risk_cap(self):
+        cfg = json.load(open(C.CONFIG_PATH)); cfg["account"].update(risk_profile="aggressive", trading_frequency="normal")
+        json.dump(cfg, open(os.path.join(self.tmp, "agg.json"), "w"))
+        self.ctx.cfg = C.load(os.path.join(self.tmp, "agg.json"))
+        ok, size = self.R["pnl"].risk_check({"id": 990, "symbol": "TSLA"}, {"price": 100, "stop": 92})
+        self.assertTrue(ok)
+        self.assertAlmostEqual(size * 0.08, 2.0, 2, "an 8% stop may lose at most 2% of a $100 account")
+        self.assertEqual(self.ctx.limits["max_trades_per_day"], 10)
 
     def test_target_and_end_of_day_exit(self):
         self._approved_signal()
