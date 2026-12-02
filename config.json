@@ -1,0 +1,48 @@
+{
+  "_note": "Robots read this file but never write it. Risk limits change only when you edit them on the control panel's Settings page or here.",
+  "account": {
+    "starting_capital": 100.0,
+    "risk_profile": "balanced",
+    "objective": "growth",
+    "trading_frequency": "limited",
+    "main_focus": "AI and technology",
+    "secondary_focus": "ETFs, major companies and other opportunities"
+  },
+  "risk_profiles": {
+    "conservative": {"max_position_pct": 15, "max_open_positions": 3, "max_daily_loss_pct": 2, "max_trades_per_day": 3, "stop_loss_pct": 1.5, "take_profit_pct": 3, "cash_reserve_pct": 20, "max_drawdown_pct": 10, "min_reward_risk": 2.0},
+    "balanced":     {"max_position_pct": 20, "max_open_positions": 4, "max_daily_loss_pct": 3, "max_trades_per_day": 6, "stop_loss_pct": 2.0, "take_profit_pct": 4, "cash_reserve_pct": 10, "max_drawdown_pct": 15, "min_reward_risk": 1.8},
+    "aggressive":   {"max_position_pct": 30, "max_open_positions": 5, "max_daily_loss_pct": 5, "max_trades_per_day": 10, "stop_loss_pct": 3.0, "take_profit_pct": 6, "cash_reserve_pct": 5, "max_drawdown_pct": 25, "min_reward_risk": 1.5}
+  },
+  "universe": {
+    "ai_tech": ["NVDA", "MSFT", "GOOGL", "AMZN", "META", "AAPL", "AMD", "AVGO", "TSM", "PLTR", "ORCL", "CRM", "MU", "ARM", "SMCI", "SNOW", "NOW", "ADBE"],
+    "etfs": ["SPY", "QQQ", "SMH", "XLK", "IWM", "BND", "SHV", "ICLN"],
+    "major": ["JPM", "V", "COST", "LLY", "UNH", "XOM", "WMT"],
+    "crypto": ["BTC-USD", "ETH-USD"]
+  },
+  "trade_crypto": false,
+  "benchmark": "SPY",
+  "costs": {"slippage_pct": 0.05, "commission_per_trade": 0.0},
+  "schedule": {
+    "loop_seconds": 15,
+    "position_check_seconds": 30,
+    "scan_seconds": 300,
+    "insider_seconds": 3600,
+    "day_trade_flatten_time": "15:50",
+    "premarket_start": "08:30",
+    "after_close_report": "16:10"
+  },
+  "tracked_funds": {
+    "0001067983": "Berkshire Hathaway (Warren Buffett)",
+    "0001697748": "ARK Investment Mgmt (Cathie Wood)",
+    "0001350694": "Bridgewater Associates",
+    "0001649339": "Scion Asset Mgmt (Michael Burry)",
+    "0001336528": "Pershing Square (Bill Ackman)"
+  },
+  "broker": "internal_paper",
+  "live_trading": {
+    "enabled": false,
+    "note": "Disabled. Turning this on requires your explicit written approval, a funded brokerage connection you complete yourself, and the steps in LIVE_TRADING.md."
+  },
+  "dashboard": {"host": "127.0.0.1", "port": 8765},
+  "notifications": {"mac": true, "min_priority": "MEDIUM"}
+}

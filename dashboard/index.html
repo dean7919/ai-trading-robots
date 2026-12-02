@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Trading Robots · Control Panel</title>
+<style>
+:root{--bg:#0f1218;--panel:#171b23;--line:#262c38;--text:#e7eaf0;--mute:#8b93a7;--pos:#2fbf71;--neg:#ef5b5b;--warn:#e8b339;--acc:#6aa6ff}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+header h1{font-size:17px;margin:0;font-weight:650}.badge{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.badge.paper{color:var(--warn);border-color:#5a4a1d}.badge.live{color:var(--pos);border-color:#1d4d33}.badge.dead{color:var(--neg);border-color:#5a2323}
+nav{display:flex;gap:4px;flex-wrap:wrap;padding:10px 22px;border-bottom:1px solid var(--line)}
+nav a{color:var(--mute);text-decoration:none;padding:6px 11px;border-radius:7px}nav a.on,nav a:hover{background:var(--panel);color:var(--text)}
+main{padding:20px 22px;max-width:1400px}
+.grid{display:grid;gap:12px}.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.v{font-size:24px;font-weight:650;margin-top:4px}.sub{color:var(--mute);font-size:12px;margin-top:2px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mute{color:var(--mute)}h2{font-size:15px;margin:24px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:12px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.tw{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.robot{display:flex;flex-direction:column;gap:6px;cursor:pointer}.robot:hover{border-color:#3a4356}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--mute)}.dot.ok{background:var(--pos)}.dot.running{background:var(--acc)}.dot.error{background:var(--neg)}
+.pill{font-size:11px;padding:2px 7px;border-radius:99px;background:#222836;color:var(--mute)}.pill.HIGH{background:#3b1d1d;color:#ff9b9b}.pill.MEDIUM{background:#3a3218;color:#f3cf6e}
+.pill.pass,.pill.approve,.pill.ok,.pill.supportive,.pill.executed,.pill.approved,.pill.filled{background:#173524;color:#7ce0a6}.pill.fail,.pill.reject,.pill.blocked,.pill.caution,.pill.rejected{background:#3b1d1d;color:#ff9b9b}
+svg text{fill:var(--mute);font-size:11px}.note{color:var(--mute);font-size:12.5px;margin:6px 0}
+label{display:block;margin:10px 0 4px;color:var(--mute);font-size:12px}input,select{background:#0f1218;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%}
+button{background:var(--acc);color:#081120;border:0;border-radius:7px;padding:8px 14px;font-weight:600;cursor:pointer;margin-top:12px}button.sec{background:#222836;color:var(--text)}
+.wrap{white-space:normal;max-width:520px}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Trading Robots</h1>
+  <span class="badge paper">PAPER TRADING · no real money</span>
+  <span class="badge" id="hb">connecting…</span>
+  <span class="badge" id="mkt">market —</span>
+</header>
+<nav id="nav"></nav>
+<main id="main">Loading…</main>
+<script>
+const ROBOTS=[["scanner","Market Scanner"],["daytrader","Day Trading Agent"],["pnl","Profit & Loss Manager"],["insider","Insider & Institutional Tracker"],["trader","Paper Trading Robot"],["strategy","Strategy Manager"]];
+const $=(s)=>document.querySelector(s);
+const esc=(s)=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num=(v,d=2)=>v==null||isNaN(v)?"—":(+v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(v)=>v==null?"—":(v<0?"-$":"$")+num(Math.abs(v));
+const pct=(v)=>v==null||isNaN(v)?"—":(v>0?"+":"")+num(v)+"%";
+const cls=(v)=>v>0?"pos":v<0?"neg":"";
+const time=(t)=>t?String(t).replace("T"," ").slice(0,19):"—";
+let state=null, route=location.hash.slice(1)||"overview";
+function nav(){const items=[["overview","Overview"],...ROBOTS.map(([k,n])=>["robot/"+k,n]),["trades","Transactions"],["performance","Performance"],["settings","Settings"]];
+ $("#nav").innerHTML=items.map(([h,n])=>`<a href="#${h}" class="${route===h?"on":""}">${n}</a>`).join("");}
+window.onhashchange=()=>{route=location.hash.slice(1)||"overview";nav();render();};
+async function load(){try{state=await (await fetch("/api/overview")).json();
+ const hb=state.heartbeat;const age=hb?(Date.now()-new Date(hb.ts).getTime())/1000:1e9;
+ $("#hb").textContent=age<120?"robots running":"robots not running"; $("#hb").className="badge "+(age<120?"live":"dead");
+ $("#mkt").textContent=hb&&hb.market_open?"market open":"market closed";
+ if(!route.startsWith("robot/")&&route!=="settings")render();}catch(e){$("#hb").textContent="control panel offline";$("#hb").className="badge dead";}}
+function table(rows,cols,empty="Nothing yet."){if(!rows||!rows.length)return `<div class="card mute">${empty}</div>`;
+ return `<div class="tw"><table><thead><tr>${cols.map(c=>`<th class="${c.n?"n":""}">${c.h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>{const v=c.f?c.f(r):esc(r[c.k]);return `<td class="${c.n?"n ":""}${c.c?c.c(r):""}">${v??"—"}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;}
+function chart(rows){if(!rows||rows.length<2)return `<div class="card mute">The chart fills in as the robots record the account value (every minute while running).</div>`;
+ const W=Math.min(1300,$("#main").clientWidth-30),H=230,m={l:52,r:12,t:12,b:24};const ys=rows.flatMap(r=>[r.equity,r.benchmark].filter(v=>v!=null));
+ const lo=Math.min(...ys)*0.998,hi=Math.max(...ys)*1.002;const x=i=>m.l+i/(rows.length-1)*(W-m.l-m.r),y=v=>H-m.b-(v-lo)/(hi-lo||1)*(H-m.t-m.b);
+ const path=k=>rows.map((r,i)=>r[k]==null?"":`${i&&rows[i-1][k]!=null?"L":"M"}${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`).join("");
+ const ticks=[lo,(lo+hi)/2,hi].map(v=>`<text x="4" y="${y(v)+4}">$${num(v)}</text><line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#262c38"/>`).join("");
+ return `<div class="card"><svg width="${W}" height="${H}">${ticks}<path d="${path("benchmark")}" fill="none" stroke="#8b93a7" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${path("equity")}" fill="none" stroke="#6aa6ff" stroke-width="2"/><text x="${m.l}" y="${H-6}">${time(rows[0].ts).slice(0,16)}</text><text x="${W-150}" y="${H-6}">${time(rows[rows.length-1].ts).slice(0,16)}</text></svg><div class="note"><span style="color:#6aa6ff">━</span> robots' paper account &nbsp; <span class="mute">┄</span> S&P 500 (SPY) bought with the same $${num(state.account.start_capital,0)}</div></div>`;}
+function robotCards(){return `<div class="grid g3">${state.robots.map(r=>`<div class="card robot" onclick="location.hash='robot/${r.robot}'"><div><span class="dot ${r.state}"></span><b>${esc(r.title)}</b></div><div class="sub">${esc(r.message||"Waiting for first run")}</div><div class="sub">Last run ${time(r.last_run)} · runs ${r.runs} · errors ${r.errors}</div></div>`).join("")}</div>`;}
+function overview(){const a=state.account,t=state.today;
+ return `${a.halted_reason?`<div class="card" style="border-color:#5a2323"><b class="neg">Trading paused:</b> ${esc(a.halted_reason)} <button class="sec" onclick="clearHalt()">Resume (your decision)</button></div><br>`:""}
+ <div class="grid g4">
+ <div class="card"><div class="k">Portfolio value</div><div class="v">${usd(a.equity)}</div><div class="sub ${cls(a.return_pct)}">${pct(a.return_pct)} since ${a.started}</div></div>
+ <div class="card"><div class="k">Today</div><div class="v ${cls(t.day_pct)}">${pct(t.day_pct)}</div><div class="sub">realized ${usd(t.realized)} · unrealized ${usd(t.unrealized)}</div></div>
+ <div class="card"><div class="k">Buying power</div><div class="v">${usd(a.cash)}</div><div class="sub">paper cash · broker: ${esc(state.broker)}</div></div>
+ <div class="card"><div class="k">vs S&P 500</div><div class="v ${cls(a.return_pct-(a.benchmark_pct??0))}">${a.benchmark_pct==null?"—":pct(a.return_pct-a.benchmark_pct)}</div><div class="sub">S&P 500 ${pct(a.benchmark_pct)} · max drawdown ${pct(a.max_drawdown_pct)}</div></div>
+ </div><h2>Robots</h2>${robotCards()}
+ <h2>Open positions</h2>${positions()}
+ <div class="grid g3" style="margin-top:8px"><div><h2>Potential buys (approved or pending)</h2>${table(state.signals.filter(s=>["new","analyzed","approved","executed"].includes(s.status)).slice(0,12),[{h:"Symbol",k:"symbol"},{h:"Setup",k:"setup"},{h:"Score",n:1,f:r=>num(r.score,0)},{h:"Status",f:r=>`<span class="pill ${r.status}">${r.status}</span>`}],"No buy candidates right now.")}</div>
+ <div><h2>Potential sells</h2>${table(state.positions.map(p=>({...p,g:(p.last/p.avg_cost-1)*100})).filter(p=>p.g<-1||p.last>=p.target*0.98),[{h:"Symbol",k:"symbol"},{h:"Gain",n:1,f:r=>`<span class="${cls(r.g)}">${pct(r.g)}</span>`},{h:"Stop",n:1,f:r=>num(r.stop)},{h:"Target",n:1,f:r=>num(r.target)}],"No positions near a stop or target.")}</div></div>
+ <h2>Alerts</h2>${alerts(state.alerts.slice(0,15))}
+ <h2>Stocks being monitored</h2>${watch(state.watchlist.slice(0,15))}`;}
+function positions(){return table(state.positions,[{h:"Symbol",k:"symbol"},{h:"Strategy",k:"strategy"},{h:"Shares",n:1,f:r=>num(r.qty,5)},{h:"Avg cost",n:1,f:r=>num(r.avg_cost)},{h:"Last",n:1,f:r=>num(r.last)},{h:"Value",n:1,f:r=>usd(r.qty*r.last)},{h:"P&L",n:1,f:r=>{const g=r.qty*r.last-r.cost;return `<span class="${cls(g)}">${usd(g)} (${pct((r.last/r.avg_cost-1)*100)})</span>`}},{h:"Stop",n:1,f:r=>num(r.stop)},{h:"Target",n:1,f:r=>num(r.target)},{h:"Opened",f:r=>time(r.opened_ts)}],"No open paper positions.");}
+function alerts(rows){return table(rows,[{h:"Time",f:r=>time(r.ts)},{h:"Priority",f:r=>`<span class="pill ${r.priority}">${r.priority}</span>`},{h:"Robot",k:"robot"},{h:"Alert",c:()=>"wrap",f:r=>`<b>${esc(r.title)}</b><div class="mute">${esc(r.detail)}</div>`},{h:"Type",k:"label"}],"No alerts yet.");}
+function watch(rows){return table(rows,[{h:"#",k:"rank"},{h:"Symbol",k:"symbol"},{h:"Score",n:1,f:r=>num(r.score,0)},{h:"Price",n:1,f:r=>num(r.price)},{h:"Today",n:1,f:r=>`<span class="${cls(r.chg_1d)}">${pct(r.chg_1d)}</span>`},{h:"Volume",n:1,f:r=>r.vol_ratio?num(r.vol_ratio)+"x":"—"},{h:"Trend",k:"trend"},{h:"RSI",n:1,f:r=>num(r.rsi,0)},{h:"Why",c:()=>"wrap mute",k:"reasons"}],"The scanner has not run yet.");}
+function trades(){return `<h2>Completed paper transactions</h2>${table(state.orders,[{h:"Time",f:r=>time(r.ts)},{h:"Side",f:r=>`<span class="${r.side==="BUY"?"pos":"neg"}">${r.side}</span>`},{h:"Symbol",k:"symbol"},{h:"Shares",n:1,f:r=>num(r.qty,5)},{h:"Market",n:1,f:r=>num(r.mkt_price)},{h:"Fill",n:1,f:r=>num(r.fill_price)},{h:"Value",n:1,f:r=>usd(r.value)},{h:"Fees+slip",n:1,f:r=>num(r.fees,4)},{h:"Strategy",k:"strategy"},{h:"Reason",c:()=>"wrap mute",k:"reason"}],"No transactions yet.")}
+ <h2>Closed trades (wins and losses)</h2>${table(state.closed,[{h:"Symbol",k:"symbol"},{h:"Strategy",k:"strategy"},{h:"Entry",n:1,f:r=>num(r.entry)},{h:"Exit",n:1,f:r=>num(r.exit)},{h:"P&L",n:1,f:r=>`<span class="${cls(r.pnl)}">${usd(r.pnl)} (${pct(r.pnl_pct)})</span>`},{h:"Opened",f:r=>time(r.entry_ts)},{h:"Closed",f:r=>time(r.exit_ts)},{h:"Exit reason",c:()=>"wrap mute",k:"reason"}],"No closed trades yet.")}`;}
+function performance(){const a=state.account;
+ return `<div class="grid g4"><div class="card"><div class="k">Net return</div><div class="v ${cls(a.return_pct)}">${pct(a.return_pct)}</div></div><div class="card"><div class="k">Win rate</div><div class="v">${a.win_rate_pct==null?"—":num(a.win_rate_pct,0)+"%"}</div><div class="sub">${a.closed_trades} closed trades</div></div><div class="card"><div class="k">Avg win / avg loss</div><div class="v">${usd(a.avg_win)} / ${usd(a.avg_loss)}</div></div><div class="card"><div class="k">Fees + slippage</div><div class="v">${usd(a.fees_and_slippage)}</div></div></div>
+ <h2>Account vs S&P 500</h2>${chart(state.equity)}
+ <h2>Daily results</h2>${table(state.daily,[{h:"Day",k:"day"},{h:"Start",n:1,f:r=>usd(r.start_equity)},{h:"End",n:1,f:r=>usd(r.end_equity)},{h:"Day %",n:1,f:r=>{const v=(r.end_equity/r.start_equity-1)*100;return `<span class="${cls(v)}">${pct(v)}</span>`}},{h:"S&P 500",n:1,f:r=>pct(r.benchmark_pct)},{h:"Realized",n:1,f:r=>usd(r.realized)},{h:"Orders",n:1,k:"trades"},{h:"Won/lost",n:1,f:r=>`${r.wins}/${r.losses}`}],"The first daily report is written after the market closes.")}
+ <h2>Strategy comparison</h2>${table(a.by_strategy,[{h:"Strategy",k:"strategy"},{h:"Trades",n:1,k:"trades"},{h:"Wins",n:1,k:"wins"},{h:"P&L",n:1,f:r=>`<span class="${cls(r.pnl)}">${usd(r.pnl)}</span>`}],"No closed trades yet.")}
+ <h2>Setup comparison (which scanner patterns work)</h2>${table(a.by_setup,[{h:"Setup",k:"setup"},{h:"Trades",n:1,k:"trades"},{h:"Wins",n:1,k:"wins"},{h:"P&L",n:1,f:r=>`<span class="${cls(r.pnl)}">${usd(r.pnl)}</span>`}],"No closed trades yet.")}
+ <h2>Strategy Manager recommendations</h2><div class="card">${state.recommendations.map(r=>`<div>• ${esc(r)}</div>`).join("")}</div>`;}
+async function robot(key){const d=await (await fetch("/api/robot/"+key)).json();const s=d.status;
+ const verdict=r=>`<span class="pill ${r.verdict}">${r.verdict}</span>`;
+ let extra="";
+ if(key==="scanner")extra=`<h2>Ranked watchlist</h2>${watch(d.watchlist)}`;
+ if(d.analyses)extra+=`<h2>What it analyzed and why</h2>${table(d.analyses,[{h:"Time",f:r=>time(r.ts)},{h:"Symbol",k:"symbol"},{h:"Setup",k:"setup"},{h:"Verdict",f:verdict},{h:"Score",n:1,f:r=>num(r.score,0)},{h:"Reasoning",c:()=>"wrap",k:"summary"}],"No signals analyzed yet.")}`;
+ if(key==="daytrader"&&d.analyses&&d.analyses.length){const x=JSON.parse(d.analyses[0].data||"{}");if(x.checks)extra=`<h2>Latest check: ${esc(d.analyses[0].symbol)}</h2>${table(x.checks,[{h:"Check",k:"check"},{h:"Result",f:r=>`<span class="pill ${r.pass?"pass":"fail"}">${r.pass?"pass":"fail"}</span>`},{h:"Detail",k:"note"}])}`+extra;}
+ if(key==="pnl"){const e=d.exposure;extra=`<div class="grid g4"><div class="card"><div class="k">Invested</div><div class="v">${num(e.invested_pct,1)}%</div></div><div class="card"><div class="k">Largest position</div><div class="v">${num(e.largest_pct,1)}%</div></div><div class="card"><div class="k">Open positions</div><div class="v">${e.positions}</div></div></div><h2>Hard limits (only you can change these, on Settings)</h2>${table(Object.entries(d.limits).map(([k,v])=>({k,v})),[{h:"Limit",f:r=>esc(r.k.replace(/_/g," "))},{h:"Value",n:1,f:r=>num(r.v,1)}])}<h2>Exit requests</h2>${table(d.exits,[{h:"Time",f:r=>time(r.ts)},{h:"Symbol",k:"symbol"},{h:"Status",k:"status"},{h:"Reason",c:()=>"wrap",k:"reason"}],"No exits requested.")}`+extra;}
+ if(key==="insider")extra=`<div class="card note">${esc(d.congress_status||"")}</div><h2>Recent filings (trade date vs. disclosure date)</h2>${table(d.disclosures,[{h:"Disclosed",k:"disclosed"},{h:"Traded",k:"txn_date"},{h:"Lag",n:1,f:r=>r.lag_days==null?"—":r.lag_days+"d"},{h:"Type",k:"kind"},{h:"Symbol",k:"symbol"},{h:"Who",c:()=>"wrap",f:r=>`${esc(r.who)}<div class="mute">${esc(r.role)}</div>`},{h:"Action",f:r=>`<span class="${["BUY","ADD","NEW"].includes(r.action)?"pos":"neg"}">${r.action}</span>${r.planned?' <span class="pill">10b5-1 plan</span>':""}`},{h:"Value",n:1,f:r=>usd(r.value)},{h:"Source",f:r=>r.url?`<a href="${esc(r.url)}" target="_blank" style="color:#6aa6ff">SEC</a>`:"—"}],"No filings loaded yet.")}<p class="note">Filings show past trades. A disclosed trade is not a current position or a recommendation.</p>`+extra;
+ if(key==="trader")extra=`<h2>Orders</h2>${table(d.orders,[{h:"Time",f:r=>time(r.ts)},{h:"Side",k:"side"},{h:"Symbol",k:"symbol"},{h:"Fill",n:1,f:r=>num(r.fill_price)},{h:"Value",n:1,f:r=>usd(r.value)},{h:"Status",f:r=>`<span class="pill ${r.status}">${r.status}</span>`},{h:"Reason",c:()=>"wrap mute",k:"reason"}],"No orders yet.")}`;
+ if(key==="strategy")extra=`<h2>Decisions on every signal</h2>${table(d.signals,[{h:"Time",f:r=>time(r.ts)},{h:"Symbol",k:"symbol"},{h:"Setup",k:"setup"},{h:"Score",n:1,f:r=>num(r.score,0)},{h:"Status",f:r=>`<span class="pill ${r.status}">${r.status}</span>`},{h:"Why",c:()=>"wrap",k:"decision_reason"}],"No signals yet.")}<h2>Daily reports</h2>${d.reports.length?d.reports.map(r=>`<div class="card mono" style="white-space:pre-wrap;margin-bottom:8px">${esc(r.report)}</div>`).join(""):'<div class="card mute">The first report is written after today\'s close.</div>'}`+extra;
+ $("#main").innerHTML=`<div class="card"><div><span class="dot ${s.state}"></span><b>${esc(s.title)}</b></div><div class="sub">${esc(s.message||"")}</div><div class="sub">Last run ${time(s.last_run)} · last success ${time(s.last_ok)} · runs ${s.runs} · errors ${s.errors}${s.last_error?" · last error: "+esc(s.last_error):""}</div></div>${extra}
+ <h2>Activity log</h2>${table(d.log,[{h:"Time",f:r=>time(r.ts)},{h:"Level",k:"level"},{h:"Message",c:()=>"wrap",k:"message"}],"No activity yet.")}`;}
+function settingsPage(){const s=state.settings;
+ $("#main").innerHTML=`<div class="grid g3"><div class="card"><h2 style="margin-top:0">Account preferences</h2>
+ <label>Risk tolerance</label><select id="rp">${s.profiles.map(p=>`<option ${p===s.risk_profile?"selected":""}>${p}</option>`).join("")}</select>
+ <label>Trading frequency</label><select id="tf">${["limited","normal"].map(p=>`<option ${p===s.trading_frequency?"selected":""}>${p}</option>`).join("")}</select>
+ <label>Main focus</label><input id="mf" value="${esc(s.main_focus)}"><label>Secondary focus</label><input id="sf" value="${esc(s.secondary_focus)}">
+ <label><input type="checkbox" id="cr" style="width:auto" ${s.trade_crypto?"checked":""}> Include crypto (Bitcoin, Ethereum)</label>
+ <button onclick="save()">Save preferences</button></div>
+ <div class="card"><h2 style="margin-top:0">Risk limits for "${esc(s.risk_profile)}"</h2>${Object.entries(s.limits).map(([k,v])=>`<label>${esc(k.replace(/_/g," "))}</label><input data-lim="${k}" type="number" step="0.1" value="${v}">`).join("")}
+ <button onclick="saveLimits()">Save limits</button><p class="note">Robots read these limits but can never change them. Starting capital: $${num(s.starting_capital,0)} (paper).</p></div>
+ <div class="card"><h2 style="margin-top:0">Live trading</h2><p><b class="neg">Disabled.</b></p><p class="note">The robots only place simulated orders. Live trading is a separate, switched-off component. It can only be enabled after you review at least 30-90 days of paper results and give explicit approval, following LIVE_TRADING.md in the project folder.</p></div></div><div id="saved" class="note"></div>`;}
+async function post(url,body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});return r.json();}
+async function save(){await post("/api/settings",{risk_profile:$("#rp").value,trading_frequency:$("#tf").value,main_focus:$("#mf").value,secondary_focus:$("#sf").value,trade_crypto:$("#cr").checked});await load();settingsPage();$("#saved").textContent="Saved. The robots use the new settings from their next cycle.";}
+async function saveLimits(){const l={};document.querySelectorAll("[data-lim]").forEach(i=>l[i.dataset.lim]=parseFloat(i.value));await post("/api/settings",{limits:l});await load();settingsPage();$("#saved").textContent="Limits saved.";}
+async function clearHalt(){if(confirm("Resume new paper trades? The robots paused because a loss limit was reached."))await post("/api/clear-halt",{});load();}
+function render(){if(!state)return;nav();
+ if(route==="overview")$("#main").innerHTML=overview();else if(route==="trades")$("#main").innerHTML=trades();else if(route==="performance")$("#main").innerHTML=performance();
+ else if(route==="settings")settingsPage();else if(route.startsWith("robot/"))robot(route.split("/")[1]);}
+nav();load().then(render);setInterval(()=>{load();if(route.startsWith("robot/"))robot(route.split("/")[1]);},5000);
+</script>
+</body>
+</html>

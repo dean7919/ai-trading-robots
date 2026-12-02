@@ -1,0 +1,29 @@
+name: Trading robots
+# Times are UTC. Each script checks Eastern time itself, so daylight saving is handled automatically.
+on:
+  schedule:
+    - cron: "20 12,13 * * 1-5"   # morning shift starts 8:20 AM Eastern
+    - cron: "5 17,18 * * 1-5"    # afternoon shift picks up when the morning one ends
+    - cron: "5 3,4 * * *"        # nightly report at 11:05 PM Eastern
+  workflow_dispatch:
+    inputs:
+      job: { description: "day or nightly", default: "day" }
+concurrency: { group: robots, cancel-in-progress: false }
+permissions: { contents: write, issues: write }
+jobs:
+  robots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Market-day shift
+        if: github.event.schedule != '5 3,4 * * *' && (github.event_name != 'workflow_dispatch' || inputs.job == 'day')
+        run: bash cloud/day.sh
+      - name: Nightly report
+        if: github.event.schedule == '5 3,4 * * *' || inputs.job == 'nightly'
+        run: bash cloud/nightly.sh ${{ inputs.job == 'nightly' && '--now' || '' }}

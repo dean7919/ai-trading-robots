@@ -1,0 +1,6 @@
+__pycache__/
+data/
+logs/
+reports/
+schedule/phone.txt
+schedule/PAUSED
