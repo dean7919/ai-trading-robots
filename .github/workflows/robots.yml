@@ -10,7 +10,7 @@ on:
     inputs:
       job: { description: "day or nightly", default: "day" }
 concurrency: { group: robots, cancel-in-progress: false }
-permissions: { contents: write, issues: write }
+permissions: { contents: write, issues: write, pages: write }
 jobs:
   robots:
     runs-on: ubuntu-latest

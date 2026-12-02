@@ -16,5 +16,8 @@ python3 -c "import sqlite3,sys;s=sqlite3.connect('data/trading.db');d=sqlite3.co
 push_dir "$S" state
 if [ "$1" != "--data-only" ]; then
   W=$(mktemp -d); python3 cloud/build_site.py "$W" && push_dir "$W" gh-pages
+  # pushes from GitHub's own token don't publish the site by themselves, so ask GitHub to publish it
+  curl -s -o /dev/null -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+    "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds" || true
 fi
 rm -rf "$S" "$W"
