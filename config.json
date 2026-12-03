@@ -21,7 +21,7 @@
     "crypto": ["BTC-USD", "ETH-USD"]
   },
   "trade_crypto": false,
-  "volatility": {"_note": "Big movers: favoured when volume backs the move. Stops widen to each stock's normal daily swing and position size shrinks, so the dollar risk per trade stays at 1% of the account.",
+  "volatility": {"_note": "Big movers: favoured when volume backs the move. Stops widen to each stock's normal daily swing and position size shrinks, so the dollar risk per trade stays within the profile's max_risk_per_trade_pct. Stocks swinging less than min_trade_atr_pct a day are watched but not traded.",
                  "favor_big_movers": true, "min_trade_atr_pct": 4.0, "big_mover_atr_pct": 3.0, "big_mover_bonus": 1.5, "stop_atr_fraction": 0.75, "max_stop_pct": 8.0},
   "benchmark": "SPY",
   "costs": {"slippage_pct": 0.05, "commission_per_trade": 0.0},
