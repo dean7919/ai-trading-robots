@@ -65,6 +65,9 @@ class DayTrader(Robot):
                 r = self.evaluate(s["symbol"], s["setup"])
             except Exception as e:
                 r = {"verdict": "fail", "score": 0, "summary": f"Intraday data unavailable: {e}", "data": {}}
+            if r["summary"] == "Not enough intraday bars yet":
+                out.append(f"{s['symbol']} waiting for more bars")
+                continue  # too early after the open: keep the signal and look again next cycle instead of rejecting it
             self.analysis(s["id"], r["verdict"], r["score"], r["summary"], **r["data"])
             self.db.x("UPDATE signals SET status='analyzed' WHERE id=?", (s["id"],))
             self.log(f"{s['symbol']} {s['setup']}: {r['verdict'].upper()} - {r['summary']}", symbol=s["symbol"], signal=s["id"])

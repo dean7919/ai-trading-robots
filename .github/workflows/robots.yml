@@ -3,8 +3,8 @@ name: Trading robots
 on:
   schedule:
     # GitHub often starts scheduled jobs late, so there are several start times; extras simply wait in line or exit.
-    - cron: "15,45 12,13,14 * * 1-5"   # morning shift (from 8:15 AM Eastern)
-    - cron: "5,35 17,18,19 * * 1-5"    # afternoon shift picks up when the morning one ends
+    - cron: "7,22,37,52 12,13,14 * * 1-5"   # morning shift (from 8:15 AM Eastern)
+    - cron: "3,33 17,18,19 * * 1-5"    # afternoon shift picks up when the morning one ends
     - cron: "5,40 4,5 * * *"           # nightly report (11:05 PM Eastern, or soon after if GitHub is late)
   workflow_dispatch:
     inputs:
