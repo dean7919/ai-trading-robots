@@ -36,7 +36,7 @@ jumps unusually far on heavy volume. Their stops are widened to 0.75x the stock'
 Max 30% of the account per position, 5 open positions, 10 new trades a day, 3% default stop (wider for big movers, max 8%),
 6% default target, 5% daily loss limit (pauses new trades until tomorrow), 25% max drawdown (pauses until you resume), 5% cash reserve,
 **max 2% of the account lost if any one trade hits its stop**, size halved after two losses in a row. Robots read these limits; they cannot change them.
-The big-mover list has 19 high-swing stocks (adds UPST, CVNA, APP, SOUN, OKLO, RDDT).
+The big-mover list has 19 high-swing stocks (adds UPST, CVNA, APP, SOUN, OKLO, RDDT). Only stocks that swing at least 4% a day on average (14-day ATR) are traded; steadier ones stay on the watchlist only.
 
 ## Data
 Prices: Yahoo Finance public chart data (free, polled, can lag up to ~15 minutes, rate-limited). Filings: SEC EDGAR (official).

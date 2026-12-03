@@ -38,7 +38,10 @@ class Scanner(Robot):
         if s["high52"] and s["low52"] and s["high52"] > s["low52"]:
             pos52 = (s["price"] - s["low52"]) / (s["high52"] - s["low52"]) * 100
         sym = s["symbol"]
-        if sym not in NO_TRADE and tr != "downtrend":
+        steady = atr is not None and atr < vcfg.get("min_trade_atr_pct", 0)
+        if steady:
+            reasons.append(f"too steady to trade (swings {atr:.1f}% a day; minimum {vcfg['min_trade_atr_pct']:g}%)")
+        if sym not in NO_TRADE and tr != "downtrend" and not steady:
             if breakout and (vr or 0) >= 1.2 and (rsi or 50) < 78:
                 setup = "breakout"
             elif big_mover and c1 >= max(2.0, 0.6 * atr) and pace >= 1.5 and (rsi or 50) < 78:

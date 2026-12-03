@@ -61,6 +61,12 @@ class TestScanner(Base):
         self.assertGreaterEqual(r["data"]["reward_risk"], 1.8)
         self.assertEqual(r["data"]["strategy"], "daytrade")
 
+    def test_steady_stocks_watched_not_traded(self):
+        self.md.set("NVDA", 150.0, {"chg_1d": 2.5, "high20": 148.0, "vol_ratio": 2.0, "rsi": 62, "atr_pct": 1.4}, None)
+        self.R["scanner"].run("work", True)
+        self.assertFalse(self.db.q("SELECT * FROM signals WHERE symbol='NVDA'"))
+        self.assertIn("too steady", self.db.one("SELECT reasons FROM watchlist WHERE symbol='NVDA'")["reasons"])
+
     def test_premarket_watchlist_only(self):
         self.R["scanner"].run("work", False)
         self.assertTrue(self.db.q("SELECT * FROM watchlist"))
