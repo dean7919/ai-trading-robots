@@ -30,12 +30,12 @@ Workflow: Scanner → Day Trader → Insider check → Strategy decision → P&L
 The scanner also tracks 19 high-swing stocks (TSLA, COIN, HOOD, MSTR, SOFI, AFRM, RIVN, SHOP, CRWD, NET, IONQ, RKLB, MARA, UPST, CVNA, APP, SOUN, OKLO, RDDT).
 Stocks that usually swing 3%+ a day score higher when volume backs the move, and a new "big_move" day-trade setup fires when one
 jumps unusually far on heavy volume. Their stops are widened to 0.75x the stock's normal daily swing (max 8%) with targets at least
-2x the stop, and the position is made smaller so a stop-out still costs at most the per-trade cap (2% on the aggressive profile). Settings: "volatility" in config.json.
+2x the stop, and the position is made smaller so a stop-out still costs at most the per-trade cap (5% on the aggressive profile). Settings: "volatility" in config.json.
 
-## Hard limits (aggressive profile, normal frequency, since 2026-12-03; change only on the Settings page or config.json)
-Max 30% of the account per position, 5 open positions, 10 new trades a day, 3% default stop (wider for big movers, max 8%),
-6% default target, 5% daily loss limit (pauses new trades until tomorrow), 25% max drawdown (pauses until you resume), 5% cash reserve,
-**max 2% of the account lost if any one trade hits its stop**, size halved after two losses in a row. Robots read these limits; they cannot change them.
+## Hard limits (aggressive profile, normal frequency, since 2026-12-07; change only on the Settings page or config.json)
+Max 50% of the account per position, 3 open positions, 10 new trades a day, 3% default stop (wider for big movers, max 8%),
+6% default target, 10% daily loss limit (pauses new trades until tomorrow), 25% max drawdown (pauses until you resume), 5% cash reserve,
+**max 5% of the account lost if any one trade hits its stop**, size halved after two losses in a row. Robots read these limits; they cannot change them.
 The big-mover list has 19 high-swing stocks (adds UPST, CVNA, APP, SOUN, OKLO, RDDT). Only stocks that swing at least 4% a day on average (14-day ATR) are traded; steadier ones stay on the watchlist only.
 
 ## Data

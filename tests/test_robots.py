@@ -156,7 +156,8 @@ class TestPnLAndTrader(Base):
         self.ctx.cfg = C.load(os.path.join(self.tmp, "agg.json"))
         ok, size = self.R["pnl"].risk_check({"id": 990, "symbol": "TSLA"}, {"price": 100, "stop": 92})
         self.assertTrue(ok)
-        self.assertAlmostEqual(size * 0.08, 2.0, 2, "an 8% stop may lose at most 2% of a $100 account")
+        self.assertAlmostEqual(size, 50.0, 1, "position capped at 50% of the account")
+        self.assertLessEqual(size * 0.08, 5.0 + 1e-9, "one trade may lose at most 5% of the account")
         self.assertEqual(self.ctx.limits["max_trades_per_day"], 10)
 
     def test_target_and_end_of_day_exit(self):
